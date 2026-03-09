@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn Share Tester</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0a0a0f;
+      --surface:    #111118;
+      --border:     #1e1e2e;
+      --border-hi:  #2e2e4e;
+      --li-blue:    #0a66c2;
+      --li-glow:    rgba(10, 102, 194, 0.35);
+      --accent:     #5b8cff;
+      --accent-dim: rgba(91, 140, 255, 0.12);
+      --green:      #22d3a0;
+      --green-dim:  rgba(34, 211, 160, 0.12);
+      --red:        #ff5c72;
+      --red-dim:    rgba(255, 92, 114, 0.12);
+      --text:       #e8e8f0;
+      --text-muted: #6b6b8a;
+      --text-dim:   #3a3a58;
+    }
+
+    html { height: 100%; }
+
+    body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px 80px;
+    }
+
+    /* Ambient background blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(10,102,194,0.08) 0%, transparent 70%);
+      top: -100px; left: -200px;
+    }
+    body::after {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(91,140,255,0.06) 0%, transparent 70%);
+      bottom: 0; right: -150px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 4px;
+    }
+
+    .header-icon {
+      width: 44px; height: 44px;
+      background: var(--li-blue);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 24px var(--li-glow);
+    }
+
+    .header-icon svg { width: 26px; height: 26px; fill: #fff; }
+
+    .header-text h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+
+    .header-text p {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: 'IBM Plex Mono', monospace;
+      margin-top: 3px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: border-color 0.2s;
+    }
+
+    .card:focus-within {
+      border-color: var(--border-hi);
+    }
+
+    /* ── AUTH CARD ── */
+    .auth-card {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .auth-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.connected    { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .status-dot.disconnected { background: var(--text-dim); }
+
+    .auth-label {
+      font-size: 13px;
+      font-family: 'IBM Plex Mono', monospace;
+      color: var(--text-muted);
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--border-hi);
+      object-fit: cover;
+    }
+
+    .avatar-placeholder {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--border-hi);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-linkedin {
+      background: var(--li-blue);
+      color: #fff;
+      box-shadow: 0 0 0 0 var(--li-glow);
+    }
+    .btn-linkedin:hover:not(:disabled) {
+      background: #0958a8;
+      box-shadow: 0 0 20px var(--li-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-hi);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #7aa3ff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(91,140,255,0.3);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 12px;
+    }
+
+    /* ── FORM ── */
+    .form-card {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    textarea, input[type="url"], input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      resize: none;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(91,140,255,0.15);
+    }
+
+    textarea { min-height: 130px; line-height: 1.6; }
+
+    .char-count {
+      text-align: right;
+      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      color: var(--text-dim);
+      transition: color 0.2s;
+    }
+    .char-count.warn  { color: #f5a623; }
+    .char-count.over  { color: var(--red); }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── PREVIEW ── */
+    .preview {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .preview-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--border-hi);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700;
+      color: var(--text-muted);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .preview-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .preview-meta-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .preview-meta-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .preview-body {
+      padding: 0 14px 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 40px;
+    }
+
+    .preview-body.has-content { color: var(--text); }
+
+    .preview-link {
+      margin: 0 14px 14px;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: none;
+    }
+
+    .preview-link.visible { display: block; }
+
+    .preview-link-url {
+      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── TOAST ── */
+    .toast-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: slideIn 0.25s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast.success {
+      background: var(--green-dim);
+      border: 1px solid rgba(34, 211, 160, 0.25);
+      color: var(--green);
+    }
+
+    .toast.error {
+      background: var(--red-dim);
+      border: 1px solid rgba(255, 92, 114, 0.25);
+      color: var(--red);
+    }
+
+    .toast.info {
+      background: var(--accent-dim);
+      border: 1px solid rgba(91, 140, 255, 0.25);
+      color: var(--accent);
+    }
+
+    .toast-icon { flex-shrink: 0; font-size: 16px; }
+    .toast-content { flex: 1; }
+    .toast-title { font-weight: 700; }
+    .toast-body { font-size: 12px; opacity: 0.8; margin-top: 3px; font-family: 'IBM Plex Mono', monospace; }
+
+    /* ── REQUEST INSPECTOR ── */
+    .inspector {
+      display: none;
+    }
+
+    .inspector.visible {
+      display: block;
+    }
+
+    .inspector-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      padding: 0;
+      width: 100%;
+      text-align: left;
+      transition: color 0.15s;
+    }
+
+    .inspector-toggle:hover { color: var(--text); }
+
+    .inspector-arrow {
+      transition: transform 0.2s;
+      display: inline-block;
+    }
+
+    .inspector-arrow.open { transform: rotate(90deg); }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--accent);
+      overflow-x: auto;
+      margin-top: 12px;
+      white-space: pre;
+    }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(10,10,15,0.3);
+      border-top-color: var(--bg);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .badge-post   { background: rgba(10,102,194,0.2); color: var(--accent); }
+    .badge-get    { background: rgba(34,211,160,0.15); color: var(--green); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>LinkedIn Share Tester</h1>
+        <p>POST /v2/ugcPosts · dev tool</p>
+      </div>
+    </header>
+
+    <!-- Toast area -->
+    <div class="toast-area" id="toastArea"></div>
+
+    <!-- Auth card -->
+    <div class="card auth-card" id="authCard">
+      <div class="auth-status">
+        <div class="status-dot disconnected" id="statusDot"></div>
+        <span class="auth-label" id="authLabel">Not connected</span>
+      </div>
+
+      <div id="authActions">
+        <a href="/auth/linkedin" class="btn btn-linkedin" id="connectBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          Connect LinkedIn
+        </a>
+      </div>
+
+      <div id="userRow" style="display:none;" class="row">
+        <div class="user-info">
+          <div class="avatar-placeholder" id="avatarPlaceholder"></div>
+          <img class="avatar" id="avatarImg" style="display:none" alt="avatar" />
+          <span class="user-name" id="userName"></span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" style="margin-left:auto">Disconnect</button>
+      </div>
+    </div>
+
+    <!-- Share form card -->
+    <div class="card form-card" id="formCard">
+      <div class="section-label">compose post</div>
+
+      <div class="field">
+        <label for="postText">post text *</label>
+        <textarea id="postText" placeholder="What do you want to share?" maxlength="3000" oninput="onTextInput()"></textarea>
+        <div class="char-count" id="charCount">0 / 3000</div>
+      </div>
+
+      <div class="field">
+        <label for="postUrl">article url <span style="opacity:0.5">(optional)</span></label>
+        <input type="url" id="postUrl" placeholder="https://example.com/article" oninput="onUrlInput()" />
+        <div class="field-hint">Attaches as shareMediaCategory: ARTICLE</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Live preview -->
+      <div>
+        <div class="section-label">preview</div>
+        <div class="preview">
+          <div class="preview-header">
+            <div class="preview-avatar" id="previewAvatar">?</div>
+            <div>
+              <div class="preview-meta-name" id="previewName">—</div>
+              <div class="preview-meta-sub">Just now · 🌐</div>
+            </div>
+          </div>
+          <div class="preview-body" id="previewBody">Your post text will appear here...</div>
+          <div class="preview-link" id="previewLink">
+            <div class="preview-link-url" id="previewLinkUrl"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="submitBtn" onclick="submitPost()" disabled>
+        Share to LinkedIn
+      </button>
+    </div>
+
+    <!-- Request inspector -->
+    <div class="card">
+      <button class="inspector-toggle" onclick="toggleInspector()">
+        <span class="inspector-arrow" id="inspectorArrow">▶</span>
+        <span class="badge badge-post">POST</span>
+        <span style="flex:1">api.linkedin.com/v2/ugcPosts</span>
+        <span style="font-size:11px;opacity:0.5">request inspector</span>
+      </button>
+      <div class="inspector" id="inspector">
+        <pre id="requestPreview">{
+  "author": "urn:li:person:...",
+  "lifecycleState": "PUBLISHED",
+  "specificContent": { ... },
+  "visibility": { ... }
+}</pre>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ── State ────────────────────────────────────────────────────────────────
+    let currentUser = null;
+    const MAX_CHARS = 3000;
+
+    // ── Init ─────────────────────────────────────────────────────────────────
+    (async function init() {
+      const params = new URLSearchParams(window.location.search);
+
+      if (params.get('error')) {
+        showToast('error', 'Authentication failed', decodeURIComponent(params.get('error')));
+      }
+
+      await checkAuth();
+
+      if (params.get('authenticated') === 'true') {
+        showToast('success', 'Connected!', 'Your LinkedIn account is now linked.');
+      }
+
+      // Clean up URL
+      if (params.has('error') || params.has('authenticated')) {
+        window.history.replaceState({}, '', '/');
+      }
+    })();
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/me');
+        const data = await res.json();
+        renderAuthState(data);
+      } catch {
+        renderAuthState({ authenticated: false });
+      }
+    }
+
+    function renderAuthState(data) {
+      const dot       = document.getElementById('statusDot');
+      const label     = document.getElementById('authLabel');
+      const connectBtn = document.getElementById('connectBtn');
+      const authActions = document.getElementById('authActions');
+      const userRow   = document.getElementById('userRow');
+      const submitBtn = document.getElementById('submitBtn');
+
+      if (data.authenticated) {
+        currentUser = data;
+
+        dot.className   = 'status-dot connected';
+        label.textContent = 'Connected';
+        authActions.style.display = 'none';
+        userRow.style.display = 'flex';
+
+        document.getElementById('userName').textContent = data.name;
+
+        const placeholder = document.getElementById('avatarPlaceholder');
+        const avatarImg   = document.getElementById('avatarImg');
+        if (data.picture) {
+          avatarImg.src = data.picture;
+          avatarImg.style.display = 'block';
+          placeholder.style.display = 'none';
+        } else {
+          placeholder.textContent = data.name.charAt(0).toUpperCase();
+        }
+
+        // Update preview avatar
+        document.getElementById('previewName').textContent = data.name;
+        const prevAvatar = document.getElementById('previewAvatar');
+        if (data.picture) {
+          prevAvatar.innerHTML = `<img src="${data.picture}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+        } else {
+          prevAvatar.textContent = data.name.charAt(0).toUpperCase();
+        }
+
+        submitBtn.disabled = false;
+      } else {
+        currentUser = null;
+        dot.className = 'status-dot disconnected';
+        label.textContent = 'Not connected';
+        authActions.style.display = 'block';
+        userRow.style.display = 'none';
+        submitBtn.disabled = true;
+      }
+
+      updateInspector();
+    }
+
+    // ── Form handlers ────────────────────────────────────────────────────────
+    function onTextInput() {
+      const text  = document.getElementById('postText').value;
+      const count = document.getElementById('charCount');
+      count.textContent = `${text.length} / ${MAX_CHARS}`;
+      count.className = 'char-count' +
+        (text.length > MAX_CHARS * 0.9 ? ' warn' : '') +
+        (text.length >= MAX_CHARS      ? ' over' : '');
+
+      const body = document.getElementById('previewBody');
+      body.textContent = text || 'Your post text will appear here...';
+      body.className = 'preview-body' + (text ? ' has-content' : '');
+
+      updateInspector();
+    }
+
+    function onUrlInput() {
+      const url  = document.getElementById('postUrl').value.trim();
+      const link = document.getElementById('previewLink');
+      const linkUrl = document.getElementById('previewLinkUrl');
+
+      if (url) {
+        link.className = 'preview-link visible';
+        linkUrl.textContent = url;
+      } else {
+        link.className = 'preview-link';
+      }
+
+      updateInspector();
+    }
+
+    function updateInspector() {
+      const text = document.getElementById('postText').value.trim();
+      const url  = document.getElementById('postUrl').value.trim();
+      const userId = currentUser ? '••••••••' : '...';
+
+      const body = {
+        author: `urn:li:person:${userId}`,
+        lifecycleState: 'PUBLISHED',
+        specificContent: {
+          'com.linkedin.ugc.ShareContent': {
+            shareCommentary: { text: text || '(your text here)' },
+            shareMediaCategory: url ? 'ARTICLE' : 'NONE',
+            ...(url && { media: [{ status: 'READY', originalUrl: url }] }),
+          },
+        },
+        visibility: {
+          'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC',
+        },
+      };
+
+      document.getElementById('requestPreview').textContent = JSON.stringify(body, null, 2);
+    }
+
+    function toggleInspector() {
+      const el    = document.getElementById('inspector');
+      const arrow = document.getElementById('inspectorArrow');
+      const open  = el.classList.toggle('visible');
+      arrow.classList.toggle('open', open);
+    }
+
+    // ── Submit ───────────────────────────────────────────────────────────────
+    async function submitPost() {
+      const text = document.getElementById('postText').value.trim();
+      const url  = document.getElementById('postUrl').value.trim();
+      const btn  = document.getElementById('submitBtn');
+
+      if (!text) {
+        showToast('error', 'Missing text', 'Please enter some post text before sharing.');
+        return;
+      }
+
+      if (!currentUser) {
+        showToast('info', 'Not connected', 'Connect your LinkedIn account first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Sharing...';
+
+      try {
+        const res = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, url }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          showToast('success', 'Post shared!', `LinkedIn post ID: ${data.postId}`);
+          document.getElementById('postText').value = '';
+          document.getElementById('postUrl').value  = '';
+          onTextInput(); onUrlInput();
+        } else {
+          showToast('error', 'Share failed', data.error || 'Unknown error from LinkedIn.');
+        }
+      } catch (err) {
+        showToast('error', 'Network error', err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Share to LinkedIn';
+      }
+    }
+
+    // ── Logout ───────────────────────────────────────────────────────────────
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      renderAuthState({ authenticated: false });
+      showToast('info', 'Disconnected', 'LinkedIn account removed from session.');
+    }
+
+    // ── Toasts ───────────────────────────────────────────────────────────────
+    function showToast(type, title, body) {
+      const icons = { success: '✓', error: '✕', info: 'ℹ' };
+      const area  = document.getElementById('toastArea');
+
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `
+        <span class="toast-icon">${icons[type]}</span>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          ${body ? `<div class="toast-body">${body}</div>` : ''}
+        </div>
+      `;
+
+      area.prepend(el);
+      setTimeout(() => el.remove(), 6000);
+    }
+
+    // Init inspector
+    updateInspector();
+  </script>
+</body>
+</html>
